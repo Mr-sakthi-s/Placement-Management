@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: placement-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: placement
+      POSTGRES_USER: placement
+      POSTGRES_PASSWORD: placement_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - placement_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U placement -d placement"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["email-preview"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  placement_pgdata:

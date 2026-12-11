@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.local
+backend/.pytest_cache/
+backend/uploads/
+backend/.alembic/
+*.sqlite3
+.DS_Store

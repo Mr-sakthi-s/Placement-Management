@@ -1,0 +1,10 @@
+{
+  "name": "placement-coordination-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {"dev": "vite --host 0.0.0.0", "build": "vite build", "electron": "electron .", "desktop": "concurrently -k \"vite --host 0.0.0.0\" \"wait-on http://localhost:5174 && electron .\""},
+  "dependencies": {"@vitejs/plugin-react": "latest", "concurrently": "latest", "lucide-react": "latest", "react": "latest", "react-dom": "latest", "react-router-dom": "latest", "vite": "latest"},
+  "devDependencies": {"electron": "latest", "wait-on": "latest", "typescript": "latest"}
+}
