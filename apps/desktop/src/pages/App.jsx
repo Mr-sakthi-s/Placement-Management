@@ -8,6 +8,7 @@ import ChangePassword from './ChangePassword.jsx'
 import { BatchManagementPage, DepartmentManagementPage, StudentManagementPage } from './AcademicPages.jsx'
 import OnboardingPage from './OnboardingPage.jsx'
 import InvitationManagementPage from './InvitationManagementPage.jsx'
+import VerificationPage from './VerificationPage.jsx'
 
 function PasswordRoute() {
   const { user, loading } = useAuth()
@@ -27,7 +28,7 @@ function AppRoutes() {
       <Route element={<DesktopLayout />}>
         <Route index element={<Dashboard />} />
         <Route path="students" element={<StudentManagementPage />} />
-        <Route path="verification" element={<Module title="Profile verification" />} />
+        <Route path="verification" element={<VerificationPage />} />
         <Route path="drives" element={<Module title="Placement drives" />} />
         <Route element={<ProtectedRoute roles={['administrator']} />}>
           <Route path="batches" element={<BatchManagementPage />} />
