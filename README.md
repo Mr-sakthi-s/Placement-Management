@@ -62,3 +62,6 @@ Authentication, academic, onboarding, and invitation routes are documented in Fa
 ## Privacy and workflow constraints
 
 Clients communicate through the API; neither frontend connects directly to PostgreSQL. The platform is designed to work over internet/mobile data and does not rely on campus Wi-Fi. Class advisors are not system users. Academic coordinator department scope is enforced in the backend; later workflow endpoints must apply the same scope checks.
+
+
+Testing
