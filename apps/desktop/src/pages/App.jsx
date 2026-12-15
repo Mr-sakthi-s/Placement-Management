@@ -9,6 +9,7 @@ import { BatchManagementPage, DepartmentManagementPage, StudentManagementPage } 
 import OnboardingPage from './OnboardingPage.jsx'
 import InvitationManagementPage from './InvitationManagementPage.jsx'
 import VerificationPage from './VerificationPage.jsx'
+import ShortlistingPage from './ShortlistingPage.jsx'
 
 function PasswordRoute() {
   const { user, loading } = useAuth()
@@ -36,14 +37,14 @@ function AppRoutes() {
           <Route path="imports" element={<OnboardingPage />} />
           <Route path="invitations" element={<InvitationManagementPage />} />
           <Route path="companies" element={<Module title="Companies" />} />
-          <Route path="candidates" element={<Module title="Candidate review" />} />
+          <Route path="candidates" element={<ShortlistingPage />} />
           <Route path="attendance" element={<Module title="Attendance" />} />
           <Route path="reports" element={<Module title="Reports" />} />
         </Route>
         <Route element={<ProtectedRoute roles={['coordinator']} />}>
           <Route path="onboarding" element={<OnboardingPage />} />
           <Route path="selection" element={<Module title="Candidate selection" />} />
-          <Route path="shortlists" element={<Module title="Shortlist review" />} />
+          <Route path="shortlists" element={<ShortlistingPage />} />
         </Route>
       </Route>
     </Route>

@@ -1,0 +1,9 @@
+{
+    "cSpell.words": [
+        "Mailpit",
+        "uvicorn"
+    ],
+    "chat.tools.terminal.autoApprove": {
+        "&": true
+    }
+}

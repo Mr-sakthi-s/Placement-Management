@@ -2,22 +2,29 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_roles
+from app.core.config import settings
 from app.database.session import get_db
 from app.models.academic import AcademicBatch, CoordinatorDepartmentAssignment, Department, Student
 from app.models.profile import (
     ProfileVerificationAction, StudentAcademicRecord, StudentProfile, StudentSemesterResult,
 )
+from app.models.shortlisting import StudentResume
 from app.models.user import User
 from app.schemas.profile import (
     ProfileDraftRequest, ReviewActionRequest, StudentProfileResponse, VerificationActionResponse,
     VerificationListItem,
 )
+from app.schemas.shortlisting import StudentResumeResponse
+from app.shortlisting.resume_extractor import extract_pdf_text, save_resume_pdf
 
 student_router = APIRouter(prefix="/api/v1/student/profile", tags=["student profile"])
 coordinator_router = APIRouter(prefix="/api/v1/coordinator/verifications", tags=["profile verification"])
@@ -95,8 +102,10 @@ def _profile_response(db: Session, row, profile=None, academic=None) -> StudentP
         profile_completion_percent=round(100 * sum(completion_fields) / len(completion_fields)),
         profile_correction_reason=latest_correction.get("profile"),
         academic_correction_reason=latest_correction.get("academic"),
-        cgpa=academic.cgpa, active_backlogs=academic.active_backlogs,
-        total_backlogs=academic.total_backlogs,
+        cgpa=academic.cgpa, tenth_percent=academic.tenth_percent,
+        twelfth_percent=academic.twelfth_percent, diploma_percent=academic.diploma_percent,
+        is_placed=academic.is_placed, placed_company=academic.placed_company,
+        active_backlogs=academic.active_backlogs, total_backlogs=academic.total_backlogs,
         semester_results=[{
             "semester_number": item.semester_number, "gpa": item.gpa,
             "active_backlogs": item.active_backlogs, "total_backlogs": item.total_backlogs,
@@ -186,9 +195,16 @@ def save_my_profile(payload: ProfileDraftRequest, user: User = Depends(require_r
     if changed_profile and profile.verification_status in {"approved", "pending_review"}:
         profile.verification_status = "not_submitted"
         profile.submitted_at = None
-    changed_academic = (academic.cgpa != payload.cgpa or academic.active_backlogs != payload.active_backlogs
+    changed_academic = (academic.cgpa != payload.cgpa
+                        or academic.tenth_percent != payload.tenth_percent
+                        or academic.twelfth_percent != payload.twelfth_percent
+                        or academic.diploma_percent != payload.diploma_percent
+                        or academic.active_backlogs != payload.active_backlogs
                         or academic.total_backlogs != payload.total_backlogs)
     academic.cgpa = payload.cgpa
+    academic.tenth_percent = payload.tenth_percent
+    academic.twelfth_percent = payload.twelfth_percent
+    academic.diploma_percent = payload.diploma_percent
     academic.active_backlogs = payload.active_backlogs
     academic.total_backlogs = payload.total_backlogs
     if changed_academic and academic.verification_status in {"approved", "pending_review"}:
@@ -223,6 +239,77 @@ def save_my_profile(payload: ProfileDraftRequest, user: User = Depends(require_r
         db.rollback()
         raise HTTPException(status_code=422, detail="The profile contains invalid or conflicting academic data") from error
     return _profile_response(db, (student, account, *_student_context(db, user)[2:]))
+
+
+@student_router.post("/resume", response_model=StudentResumeResponse)
+async def upload_my_resume(
+    resume: UploadFile = File(...),
+    user: User = Depends(require_roles("student")),
+    db: Session = Depends(get_db),
+):
+    student, _, _, _ = _student_context(db, user)
+    content = await resume.read((settings.max_upload_mb * 1024 * 1024) + 1)
+    await resume.close()
+
+    if len(content) > settings.max_upload_mb * 1024 * 1024:
+        raise HTTPException(status_code=413, detail=f"PDF exceeds the {settings.max_upload_mb} MB upload limit")
+    if not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=422, detail="The uploaded file is not a valid PDF")
+
+    try:
+        stored_path, original_filename = save_resume_pdf(content, resume.filename or "resume.pdf")
+        extracted_text = extract_pdf_text(content)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+    existing = db.scalar(select(StudentResume).where(StudentResume.student_id == student.id))
+    old_path = Path(existing.stored_path) if existing else None
+    if existing is None:
+        existing = StudentResume(student_id=student.id)
+        db.add(existing)
+
+    existing.original_filename = original_filename
+    existing.stored_path = str(stored_path)
+    existing.file_size_bytes = len(content)
+    existing.extracted_text = extracted_text or None
+    existing.uploaded_at = datetime.now(timezone.utc)
+
+    try:
+        db.commit()
+        db.refresh(existing)
+    except Exception:
+        db.rollback()
+        stored_path.unlink(missing_ok=True)
+        raise
+
+    if old_path and old_path != stored_path:
+        old_path.unlink(missing_ok=True)
+    return existing
+
+
+@student_router.get("/resume", response_model=StudentResumeResponse | None)
+def get_my_resume(
+    download: bool = Query(default=False),
+    user: User = Depends(require_roles("student")),
+    db: Session = Depends(get_db),
+):
+    student, _, _, _ = _student_context(db, user)
+    resume = db.scalar(select(StudentResume).where(StudentResume.student_id == student.id))
+    if resume is None:
+        if download:
+            raise HTTPException(status_code=404, detail="No resume uploaded")
+        return None
+
+    if download:
+        stored_path = Path(resume.stored_path)
+        if not stored_path.is_file():
+            raise HTTPException(status_code=404, detail="The uploaded resume file is missing")
+        return FileResponse(
+            stored_path,
+            media_type="application/pdf",
+            filename=resume.original_filename,
+        )
+    return resume
 
 
 @student_router.post("/submit", response_model=StudentProfileResponse)

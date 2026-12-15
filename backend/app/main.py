@@ -12,6 +12,8 @@ from app.invitations.admin_router import router as invitations_admin_router
 from app.profiles.router import admin_router as profile_verification_admin_router
 from app.profiles.router import coordinator_router as profile_verification_coordinator_router
 from app.profiles.router import student_router as student_profile_router
+from app.shortlisting.admin_router import router as shortlisting_admin_router
+from app.shortlisting.coordinator_router import router as shortlisting_coordinator_router
 
 app = FastAPI(title=settings.app_name, version="0.1.0", description="Centralized college placement workflow API")
 app.add_middleware(
@@ -31,6 +33,8 @@ app.include_router(invitations_admin_router)
 app.include_router(student_profile_router)
 app.include_router(profile_verification_coordinator_router)
 app.include_router(profile_verification_admin_router)
+app.include_router(shortlisting_admin_router)
+app.include_router(shortlisting_coordinator_router)
 
 
 @app.get("/health", tags=["system"])

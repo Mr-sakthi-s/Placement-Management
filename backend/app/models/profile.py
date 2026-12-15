@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,6 +40,9 @@ class StudentAcademicRecord(Base):
     __tablename__ = "student_academic_records"
     __table_args__ = (
         CheckConstraint("cgpa IS NULL OR (cgpa >= 0 AND cgpa <= 10)", name="ck_student_academic_records_cgpa"),
+        CheckConstraint("tenth_percent IS NULL OR (tenth_percent >= 0 AND tenth_percent <= 100)", name="ck_student_academic_records_tenth_percent"),
+        CheckConstraint("twelfth_percent IS NULL OR (twelfth_percent >= 0 AND twelfth_percent <= 100)", name="ck_student_academic_records_twelfth_percent"),
+        CheckConstraint("diploma_percent IS NULL OR (diploma_percent >= 0 AND diploma_percent <= 100)", name="ck_student_academic_records_diploma_percent"),
         CheckConstraint("active_backlogs >= 0 AND total_backlogs >= 0", name="ck_student_academic_records_backlogs"),
         CheckConstraint("active_backlogs <= total_backlogs", name="ck_student_academic_records_active_backlogs"),
         CheckConstraint(
@@ -54,6 +57,11 @@ class StudentAcademicRecord(Base):
         UUID(as_uuid=True), ForeignKey("students.id", ondelete="RESTRICT"), nullable=False, unique=True
     )
     cgpa: Mapped[float | None] = mapped_column(Numeric(4, 2), nullable=True)
+    tenth_percent: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
+    twelfth_percent: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
+    diploma_percent: Mapped[float | None] = mapped_column(Numeric(5, 2), nullable=True)
+    is_placed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    placed_company: Mapped[str | None] = mapped_column(String(160), nullable=True)
     active_backlogs: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     total_backlogs: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     verification_status: Mapped[str] = mapped_column(String(32), default="not_submitted", nullable=False)

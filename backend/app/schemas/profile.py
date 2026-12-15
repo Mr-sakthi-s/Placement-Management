@@ -42,6 +42,9 @@ class ProfileDraftRequest(BaseModel):
     projects: str | None = Field(default=None, max_length=8000)
     internships: str | None = Field(default=None, max_length=8000)
     cgpa: Decimal | None = Field(default=None, ge=0, le=10, max_digits=4, decimal_places=2)
+    tenth_percent: Decimal | None = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
+    twelfth_percent: Decimal | None = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
+    diploma_percent: Decimal | None = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
     active_backlogs: int = Field(default=0, ge=0, le=100)
     total_backlogs: int = Field(default=0, ge=0, le=100)
     semester_results: list[SemesterResultInput] = Field(default_factory=list, max_length=12)
@@ -113,6 +116,11 @@ class StudentProfileResponse(BaseModel):
     profile_correction_reason: str | None
     academic_correction_reason: str | None
     cgpa: Decimal | None
+    tenth_percent: Decimal | None
+    twelfth_percent: Decimal | None
+    diploma_percent: Decimal | None
+    is_placed: bool
+    placed_company: str | None
     active_backlogs: int
     total_backlogs: int
     semester_results: list[SemesterResultInput]
